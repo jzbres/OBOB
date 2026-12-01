@@ -48,6 +48,34 @@ th,td{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(127,127,127,
 td:first-child{color:var(--soft);width:2.5em}
 .light .small{color:inherit;opacity:.75;font-size:14px}
 .print{display:none}
+.tabs{display:flex;gap:4px;padding:12px max(5vw,16px) 0;background:var(--bg)}
+.tabs a{color:#fff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:12px 12px 0 0;min-height:44px;display:flex;align-items:center;opacity:.75}
+.tabs a[aria-current=page]{background:rgba(255,255,255,.14);opacity:1}
+.tabs a:focus-visible{outline:3px solid var(--sun)}
+[hidden]{display:none!important}
+#board{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr);gap:8px;background:var(--paper);color:var(--ink);border-radius:10px;padding:10px;border-top:3px solid var(--red);box-shadow:0 6px 14px rgba(0,0,0,.18)}
+.mtitle{font-family:'Patrick Hand',cursive;font-size:22px;line-height:1.15;display:flex;align-items:center;font-style:italic}
+.slot{min-height:64px;border:2px dashed #9cb3c9;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:4px;position:relative;cursor:pointer;background:rgba(156,195,230,.12)}
+.slot::before{content:attr(data-label);color:#7a8a96;font-size:13px;font-weight:700}
+.slot:has(.tile)::before{content:none}
+.slot.ready{border-color:var(--sun);background:rgba(255,210,92,.2)}
+.slot.right{border:2px solid #2e8b57;background:rgba(46,139,87,.15)}
+.slot.wrong{border:2px solid var(--red);background:rgba(217,71,59,.12)}
+.tile{font:inherit;font-size:15px;font-weight:700;line-height:1.25;text-align:left;border-radius:8px;padding:8px 10px;min-height:44px;border:0;cursor:grab;color:#1d2321;width:100%;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.tile.a{background:#cfe4f6}
+.tile.c{background:#ffe9a8}
+.tile.sel{outline:3px solid var(--red);outline-offset:2px;transform:translateY(-2px)}
+.tray .tile{width:auto;max-width:100%}
+.tray-wrap{margin-top:22px}
+.tray-h{font-size:18px;margin:0 0 8px}
+.tray{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:12px;border-radius:10px;background:rgba(0,0,0,.18)}
+.tray:empty::after{content:'All tiles placed — check your answers!';opacity:.8;font-weight:700}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:0 0 12px}
+.key span::before{content:'';display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.key .ka::before{background:#cfe4f6}.key .kc::before{background:#ffe9a8}
+.result{text-align:center;font-weight:800;font-size:20px;min-height:30px;margin:16px 0 0}
+@media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mtitle{grid-column:1/-1;font-size:21px}.tile{font-size:14px}}
 @media(max-width:600px){td,th{padding:8px 4px;font-size:15px}}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
 @media print{
@@ -65,13 +93,44 @@ td:first-child{color:var(--soft);width:2.5em}
 </head>
 <body>
 <div class="screen">
+<nav class="tabs" aria-label="Pages">
+  <a href="#cards" id="tCards">Flip cards</a>
+  <a href="#match" id="tMatch">Match game</a>
+</nav>
+<div id="vMatch" hidden>
+<section class="band">
+<div class="wrap">
+<h1>Match the Books</h1>
+<p class="sub">Tap a tile, then tap the empty spot where it belongs. Tap a placed tile to send it back. On a computer you can also drag.</p>
+<div class="modes" role="group" aria-label="How many books">
+  <button data-n="4" aria-pressed="true">4 books</button>
+  <button data-n="6" aria-pressed="false">6 books</button>
+  <button data-n="16" aria-pressed="false">All 16</button>
+</div>
+<p class="key"><span class="ka">Blue tiles are authors</span><span class="kc">Yellow tiles are characters</span></p>
+<div id="board"></div>
+<div class="tray-wrap">
+  <h2 class="tray-h">Tiles to place</h2>
+  <div class="tray" id="tray" data-zone="tray"></div>
+</div>
+<p class="result" id="result" aria-live="polite"></p>
+<div class="row">
+  <button class="got" id="check">Check my answers</button>
+  <button id="newRound">New books</button>
+  <button id="clearB">Clear board</button>
+</div>
+</div>
+</section>
+</div>
+<div id="vCards">
 <section class="band">
 <div class="wrap">
 <h1>OBOB 3rd–5th Grade Cards</h1>
-<p class="sub">2026–27 season · 16 books. Tap the card to flip it.</p>
+<p class="sub">2026–27 season · 16 books. Tap the card to flip through all three sides.</p>
 <div class="modes" role="group" aria-label="Which side shows first">
-  <button id="mT" aria-pressed="true">Title → Author</button>
-  <button id="mA" aria-pressed="false">Author → Title</button>
+  <button id="mT" aria-pressed="true">Title first</button>
+  <button id="mA" aria-pressed="false">Author first</button>
+  <button id="mC" aria-pressed="false">Characters first</button>
 </div>
 <div class="stage" id="stage">
   <button class="card" id="card" aria-label="Flip card">
@@ -95,69 +154,155 @@ td:first-child{color:var(--soft);width:2.5em}
 <div class="wrap">
 <h2 class="sec">The full list</h2>
 <p class="small">From the official OBOB 2026–27 title list. Series names aren’t part of a title, so <i>The Lightning Thief</i> is just “The Lightning Thief.”</p>
-<table><thead><tr><th>#</th><th>Title</th><th>Author</th></tr></thead><tbody id="list"></tbody></table>
+<table class="stack"><thead><tr><th>#</th><th>Title</th><th>Author</th><th>Main characters</th></tr></thead><tbody id="list"></tbody></table>
 <h2 class="sec" style="margin-top:36px">Printing paper cards</h2>
-<p class="small">Use your browser’s Print command on this page (open it in its own tab first if you’re in the app). It prints 4 sheets: 2 of titles, then 2 of authors, 8 cards per sheet. For two-sided cards, print double-sided, flipping on the long edge — the author side is laid out to line up behind each title. Cut on the dashed lines.</p>
+<p class="small">Use your browser’s Print command on this page (open it in its own tab first if you’re in the app). It prints 4 sheets: 2 of titles, then 2 with the author and main characters together (paper only has two sides), 8 cards per sheet. For two-sided cards, print double-sided, flipping on the long edge — the author side is laid out to line up behind each title. Cut on the dashed lines.</p>
 </div>
 </section>
+</div>
 </div>
 <div class="print" id="print"></div>
 <script>
 {
 const B=[
-["Caterpillar Summer","Gillian McDunn"],
-["Connect the Stars","Marisa de los Santos and David Teague","Two authors"],
-["Dogtown","Katherine Applegate and Gennifer Choldenko","Two authors"],
-["Esperanza Rising","Pam Muñoz Ryan"],
-["Frindle","Andrew Clements"],
-["The Grace of Wild Things","Heather Fawcett","Student vote winner"],
-["The Guardian Test","Christina Soontornvat"],
-["It’s the End of the World and I’m in My Bathing Suit","Justin A. Reynolds"],
-["A Kind of Spark","Elle McNicoll"],
-["Light and Air","Mindy Nichols Wendell"],
-["The Lightning Thief","Rick Riordan"],
-["The Magic Misfits","Neil Patrick Harris"],
-["The Misadventures of the Family Fletcher","Dana Alison Levy"],
-["Murder at the Museum","Alasdair Beckett-King"],
-["Snow and Rose","Emily Winfield Martin"],
-["The Witch Boy","Lee Knox Ostertag","Formerly Molly Knox Ostertag"]
+["Caterpillar Summer","Gillian McDunn","Cat and her little brother Chicken","",""],
+["Connect the Stars","Marisa de los Santos and David Teague","Aaron and Audrey","Two authors"],
+["Dogtown","Katherine Applegate and Gennifer Choldenko","Chance (a three-legged dog), Metal Head (a robot dog), and Mouse","Two authors"],
+["Esperanza Rising","Pam Muñoz Ryan","Esperanza and Miguel",""],
+["Frindle","Andrew Clements","Nick Allen and Mrs. Granger",""],
+["The Grace of Wild Things","Heather Fawcett","Grace and the witch","Student vote winner"],
+["The Guardian Test","Christina Soontornvat","Plum",""],
+["It’s the End of the World and I’m in My Bathing Suit","Justin A. Reynolds","Eddie",""],
+["A Kind of Spark","Elle McNicoll","Addie and her sisters Keedie and Nina",""],
+["Light and Air","Mindy Nichols Wendell","Halle (Hallelujah) and her Mama",""],
+["The Lightning Thief","Rick Riordan","Percy Jackson, Annabeth, and Grover",""],
+["The Magic Misfits","Neil Patrick Harris","Carter, Leila, Theo, Ridley, Olly, and Izzy",""],
+["The Misadventures of the Family Fletcher","Dana Alison Levy","Brothers Sam, Jax, Eli, and Frog",""],
+["Murder at the Museum","Alasdair Beckett-King","Bonnie Montgomery (in disguise as Montgomery Bonbon) and Grampa",""],
+["Snow and Rose","Emily Winfield Martin","Sisters Snow and Rose, and Ivo",""],
+["The Witch Boy","Lee Knox Ostertag","Aster","Formerly Molly Knox Ostertag"]
 ];
+const LAB={T:'Title',A:'Author',C:'Main characters'};
+const ORD={T:['T','A','C'],A:['A','T','C'],C:['C','T','A']};
+const PROMPT={T:'Tap to see the author',A:'Tap to see the title',C:'Which book?'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 let order=B.map((_,i)=>i),stack=[...order],pos=0,dir='T',known=new Set();
 const card=$('card');
+let step=0;
+function val(b,k){return k==='T'?b[0]:k==='A'?b[1]:b[2]}
+function fill(face,b,s,total){
+  const k=ORD[dir][s],big=face.querySelector('.big'),tag=face.querySelector('.tag'),note=face.querySelector('.note');
+  tag.innerHTML='<span></span><span></span>';
+  tag.children[0].textContent=LAB[k]+' · side '+(s+1)+' of 3';
+  tag.children[1].textContent=total;
+  big.textContent=val(b,k);
+  big.style.fontSize=val(b,k).length>45?'clamp(22px,4.5vw,36px)':'';
+  if(s===0)note.textContent=PROMPT[dir];
+  else if(s===1)note.textContent=(k==='A'&&b[3]?b[3]+' · ':'')+'Tap again for '+LAB[ORD[dir][2]].toLowerCase();
+  else note.textContent=(k==='A'&&b[3]?b[3]+' · ':'')+'Tap to start over';
+}
+const fFace=card.querySelector('.front'),bFace=card.querySelector('.back');
 function show(){
   const left=stack.filter(i=>!known.has(i));
   if(!left.length){$('stage').style.display='none';$('ctrls').style.display='none';$('done').style.display='block';$('count').textContent='';return}
   $('stage').style.display='';$('ctrls').style.display='';$('done').style.display='none';
   if(pos>=left.length)pos=0;
-  const [t,a,n]=B[left[pos]];
-  card.classList.remove('flip');
-  const q=dir==='T'?t:a,ans=dir==='T'?a:t;
-  setTimeout(()=>{$('ba').textContent=ans;$('bn').textContent=n||''},card.classList.contains('flip')?250:0);
-  $('fq').textContent=q;$('ba').textContent=ans;$('bn').textContent=n||'';
-  $('fl').textContent=dir==='T'?'Title':'Author';$('bl').textContent=dir==='T'?'Author':'Title';
-  card.querySelector('.front .note').textContent=dir==='T'?'Who wrote it?':'Which book?';
-  $('num').textContent=(pos+1)+' of '+left.length;
+  step=0;card.classList.remove('flip');
+  fill(fFace,B[left[pos]],0,(pos+1)+' of '+left.length);
   $('count').textContent='Got it: '+known.size+' · Still practicing: '+left.length;
 }
 function cur(){return stack.filter(i=>!known.has(i))[pos]}
-card.addEventListener('click',()=>card.classList.toggle('flip'));
+card.addEventListener('click',()=>{
+  const left=stack.filter(i=>!known.has(i));
+  step=(step+1)%3;
+  const target=card.classList.contains('flip')?fFace:bFace;
+  fill(target,B[cur()],step,(pos+1)+' of '+left.length);
+  card.classList.toggle('flip');
+});
 $('got').addEventListener('click',()=>{known.add(cur());show()});
 $('practice').addEventListener('click',()=>{pos++;show()});
 $('shuf').addEventListener('click',()=>{for(let i=stack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[stack[i],stack[j]]=[stack[j],stack[i]]}pos=0;show()});
 $('reset').addEventListener('click',()=>{known.clear();pos=0;show()});
 $('again').addEventListener('click',()=>{known.clear();pos=0;show()});
-function setDir(d){dir=d;$('mT').setAttribute('aria-pressed',d==='T');$('mA').setAttribute('aria-pressed',d==='A');show()}
+function setDir(d){dir=d;for(const m of ['T','A','C'])$('m'+m).setAttribute('aria-pressed',d===m);show()}
 $('mT').addEventListener('click',()=>setDir('T'));
 $('mA').addEventListener('click',()=>setDir('A'));
+$('mC').addEventListener('click',()=>setDir('C'));
 document.addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&e.target!==card)return;if(e.key==='ArrowRight'){pos++;show()}if(e.key==='ArrowLeft'){pos=Math.max(0,pos-1);show()}});
-$('list').innerHTML=B.map((b,i)=>`<tr><td>${i+1}</td><td><i>${esc(b[0])}</i></td><td>${esc(b[1])}${b[2]?`<br><span class="small">${esc(b[2])}</span>`:''}</td></tr>`).join('');
+$('list').innerHTML=B.map((b,i)=>`<tr><td>${i+1}</td><td><i>${esc(b[0])}</i></td><td>${esc(b[1])}${b[3]?`<br><span class="small">${esc(b[3])}</span>`:''}</td><td>${esc(b[2])}</td></tr>`).join('');
 let p='';
 for(let s=0;s<2;s++){p+='<div class="sheet">'+B.slice(s*8,s*8+8).map(b=>`<div class="pc"><small>OBOB 3–5 · Title</small><b><i>${esc(b[0])}</i></b></div>`).join('')+'</div>'}
-for(let s=0;s<2;s++){const g=B.slice(s*8,s*8+8);let h='';for(let r=0;r<4;r++){for(const c of [1,0]){const b=g[r*2+c];h+=`<div class="pc"><small>Author</small><b>${esc(b[1])}</b>${b[2]?`<span>${esc(b[2])}</span>`:''}</div>`}}p+='<div class="sheet">'+h+'</div>'}
+for(let s=0;s<2;s++){const g=B.slice(s*8,s*8+8);let h='';for(let r=0;r<4;r++){for(const c of [1,0]){const b=g[r*2+c];h+=`<div class="pc"><small>Author</small><b>${esc(b[1])}</b><small style="margin:12px 0 2px">Main characters</small><span style="font-size:12pt;color:#000;margin:0">${esc(b[2])}</span></div>`}}p+='<div class="sheet">'+h+'</div>'}
 $('print').innerHTML=p;
 show();
+
+/* ---- Match game ---- */
+let N=4,books=[],sel=null;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function mkTile(bi,kind){
+  const t=document.createElement('button');
+  t.className='tile '+kind;t.draggable=true;
+  t.dataset.b=bi;t.dataset.k=kind;
+  t.textContent=kind==='a'?B[bi][1]:B[bi][2];
+  t.setAttribute('aria-label',(kind==='a'?'Author: ':'Characters: ')+t.textContent);
+  return t;
+}
+function newRound(){
+  books=shuffle(B.map((_,i)=>i)).slice(0,N);
+  $('board').innerHTML=books.map(bi=>`<div class="mrow"><div class="mtitle">${esc(B[bi][0])}</div><div class="slot" data-zone="slot" data-k="a" data-b="${bi}" data-label="Author goes here" role="button" tabindex="0"></div><div class="slot" data-zone="slot" data-k="c" data-b="${bi}" data-label="Characters go here" role="button" tabindex="0"></div></div>`).join('');
+  const tray=$('tray');tray.innerHTML='';
+  shuffle(books.flatMap(bi=>[[bi,'a'],[bi,'c']])).forEach(([bi,k])=>tray.appendChild(mkTile(bi,k)));
+  sel=null;$('result').textContent='';
+}
+function clearMarks(){document.querySelectorAll('.slot').forEach(s=>s.classList.remove('right','wrong','ready'));$('result').textContent=''}
+function select(t){
+  if(sel)sel.classList.remove('sel');
+  document.querySelectorAll('.slot.ready').forEach(s=>s.classList.remove('ready'));
+  if(sel===t||!t){sel=null;return}
+  sel=t;t.classList.add('sel');
+  document.querySelectorAll(`.slot[data-k="${t.dataset.k}"]`).forEach(s=>s.classList.add('ready'));
+}
+function place(t,slot){
+  if(t.dataset.k!==slot.dataset.k){$('result').textContent=t.dataset.k==='a'?'That’s an author — it goes in an author spot.':'Those are characters — they go in a characters spot.';return}
+  const old=slot.querySelector('.tile');
+  const from=t.parentElement;
+  if(old&&old!==t){if(from.classList.contains('slot'))from.appendChild(old);else $('tray').appendChild(old)}
+  slot.appendChild(t);
+  clearMarks();select(null);
+}
+$('vMatch').addEventListener('click',e=>{
+  const t=e.target.closest('.tile'),slot=e.target.closest('.slot');
+  if(t&&slot&&!sel){$('tray').appendChild(t);clearMarks();return}
+  if(t&&slot&&sel&&sel!==t){place(sel,slot);return}
+  if(t){select(t);return}
+  if(slot&&sel){place(sel,slot)}
+});
+$('vMatch').addEventListener('keydown',e=>{const s=e.target.closest('.slot');if(s&&(e.key==='Enter'||e.key===' ')&&sel&&e.target===s){e.preventDefault();place(sel,s)}});
+let dragT=null;
+$('vMatch').addEventListener('dragstart',e=>{const t=e.target.closest('.tile');if(!t)return;dragT=t;e.dataTransfer.setData('text/plain','');select(t)});
+$('vMatch').addEventListener('dragover',e=>{if(e.target.closest('.slot,.tray'))e.preventDefault()});
+$('vMatch').addEventListener('drop',e=>{e.preventDefault();if(!dragT)return;const s=e.target.closest('.slot');if(s)place(dragT,s);else if(e.target.closest('.tray')){$('tray').appendChild(dragT);clearMarks();select(null)}dragT=null});
+$('check').addEventListener('click',()=>{
+  const slots=[...document.querySelectorAll('.slot')];let ok=0;
+  slots.forEach(s=>{s.classList.remove('right','wrong','ready');const t=s.querySelector('.tile');if(!t)return;if(t.dataset.b===s.dataset.b){s.classList.add('right');ok++}else s.classList.add('wrong')});
+  const empty=slots.filter(s=>!s.querySelector('.tile')).length;
+  $('result').textContent=ok===slots.length?'All '+ok+' right! Nice work, team!':ok+' of '+slots.length+' right'+(empty?' · '+empty+' still empty':'')+'. Move the red ones and check again.';
+});
+$('newRound').addEventListener('click',newRound);
+$('clearB').addEventListener('click',()=>{document.querySelectorAll('.slot .tile').forEach(t=>$('tray').appendChild(t));shuffle([...$('tray').children]).forEach(t=>$('tray').appendChild(t));clearMarks();select(null)});
+document.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('click',()=>{N=+b.dataset.n;document.querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b));newRound()}));
+newRound();
+
+function route(){
+  const m=location.hash==='#match';
+  $('vMatch').hidden=!m;$('vCards').hidden=m;
+  $('tMatch').toggleAttribute('aria-current',m);$('tCards').toggleAttribute('aria-current',!m);
+  if(m)$('tMatch').setAttribute('aria-current','page');else $('tCards').setAttribute('aria-current','page');
+}
+window.addEventListener('hashchange',route);
+document.querySelectorAll('.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();try{history.replaceState(null,'',a.getAttribute('href'))}catch(_){location.hash=a.getAttribute('href')}route()}));
+route();
 }
 </script>
 </body>
