@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBOB 3–5 Note Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, plain, made for 8-year-olds and their coach
+   IDEA: a stack of ruled index cards from a library card box
+   PICTURE: one big index card you tap to flip, with a pile counter
+   COLOUR and TYPE: library-green ground, white cards, red top rule, blue lines; Nunito + Patrick Hand for the handwritten answer
+   LAYOUT: practice card first, controls under it, then the full list and print sheets */
+:root{color-scheme:light dark;
+--bg:light-dark(#1f5a46,#0f2a21);--paper:light-dark(#fffdf6,#f4efe2);--ink:#1d2321;--soft:#5c6763;
+--red:#d9473b;--blue:#9cc3e6;--sun:#ffd25c;--band:light-dark(#f3efe4,#151b19);--bandink:light-dark(#1d2321,#e9ece9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:820px;margin:0 auto}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:800}
+.sub{margin:0 0 22px;opacity:.85}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:var(--bg);border-color:#fff}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.stage{perspective:1400px}
+.card{position:relative;width:100%;aspect-ratio:5/3;max-height:440px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s ease;border:0;padding:0;background:none}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:0 14px 0 -6px rgba(0,0,0,.18),0 22px 40px rgba(0,0,0,.25);
+background-image:linear-gradient(var(--red),var(--red)),repeating-linear-gradient(transparent 0 33px,var(--blue) 33px 35px);background-size:100% 3px,100% 100%;background-position:0 22%,0 calc(22% + 6px);background-repeat:no-repeat,repeat;
+display:grid;grid-template-rows:22% 1fr auto;padding:0 clamp(16px,4vw,36px)}
+.back{transform:rotateY(180deg)}
+.tag{align-self:center;font-size:14px;font-weight:800;color:var(--red);display:flex;justify-content:space-between;gap:8px}
+.big{align-self:center;text-align:center;font-family:'Patrick Hand',cursive;font-size:clamp(28px,6.5vw,50px);line-height:1.1;text-wrap:balance;padding:8px 0}
+.note{font-size:14px;color:var(--soft);text-align:center;padding-bottom:14px;min-height:34px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.got{background:var(--sun);color:#1d2321;border-color:var(--sun)}
+.count{text-align:center;margin-top:12px;font-weight:700}
+.done{display:none;text-align:center;background:var(--paper);color:var(--ink);border-radius:10px;padding:40px 20px}
+.done h2{margin:0 0 8px;font-size:32px}
+.light{background:var(--band);color:var(--bandink)}
+h2.sec{font-size:28px;margin:0 0 6px}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(127,127,127,.3);vertical-align:top}
+td:first-child{color:var(--soft);width:2.5em}
+.light .small{color:inherit;opacity:.75;font-size:14px}
+.print{display:none}
+@media(max-width:600px){td,th{padding:8px 4px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+@media print{
+  @page{size:letter;margin:.5in}
+  body{background:#fff;color:#000}
+  .screen{display:none!important}
+  .print{display:block}
+  .sheet{display:grid;grid-template-columns:3.75in 3.75in;grid-auto-rows:2.5in;break-after:page}
+  .pc{border:1px dashed #999;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:.25in;font-family:Nunito,sans-serif}
+  .pc b{font-size:22pt;line-height:1.15}
+  .pc span{font-size:10pt;color:#555;margin-top:8px}
+  .pc small{font-size:9pt;color:#777;margin-bottom:6px}
+}
+</style>
+</head>
+<body>
+<div class="screen">
+<section class="band">
+<div class="wrap">
+<h1>OBOB 3rd–5th Grade Cards</h1>
+<p class="sub">2026–27 season · 16 books. Tap the card to flip it.</p>
+<div class="modes" role="group" aria-label="Which side shows first">
+  <button id="mT" aria-pressed="true">Title → Author</button>
+  <button id="mA" aria-pressed="false">Author → Title</button>
+</div>
+<div class="stage" id="stage">
+  <button class="card" id="card" aria-label="Flip card">
+    <div class="face front"><div class="tag"><span id="fl">Title</span><span id="num"></span></div><div class="big" id="fq"></div><div class="note">Who wrote it?</div></div>
+    <div class="face back"><div class="tag"><span id="bl">Author</span></div><div class="big" id="ba"></div><div class="note" id="bn"></div></div>
+  </button>
+</div>
+<div class="done" id="done"><h2>Whole stack done!</h2><p>Every card went in the “got it” pile.</p><button class="got" id="again">Start over</button></div>
+<div class="row" id="ctrls">
+  <button id="practice">Practice again</button>
+  <button class="got" id="got">Got it ✓</button>
+</div>
+<div class="row">
+  <button id="shuf">Shuffle</button>
+  <button id="reset">Reset piles</button>
+</div>
+<p class="count" id="count"></p>
+</div>
+</section>
+<section class="band light">
+<div class="wrap">
+<h2 class="sec">The full list</h2>
+<p class="small">From the official OBOB 2026–27 title list. Series names aren’t part of a title, so <i>The Lightning Thief</i> is just “The Lightning Thief.”</p>
+<table><thead><tr><th>#</th><th>Title</th><th>Author</th></tr></thead><tbody id="list"></tbody></table>
+<h2 class="sec" style="margin-top:36px">Printing paper cards</h2>
+<p class="small">Use your browser’s Print command on this page (open it in its own tab first if you’re in the app). It prints 4 sheets: 2 of titles, then 2 of authors, 8 cards per sheet. For two-sided cards, print double-sided, flipping on the long edge — the author side is laid out to line up behind each title. Cut on the dashed lines.</p>
+</div>
+</section>
+</div>
+<div class="print" id="print"></div>
+<script>
+{
+const B=[
+["Caterpillar Summer","Gillian McDunn"],
+["Connect the Stars","Marisa de los Santos and David Teague","Two authors"],
+["Dogtown","Katherine Applegate and Gennifer Choldenko","Two authors"],
+["Esperanza Rising","Pam Muñoz Ryan"],
+["Frindle","Andrew Clements"],
+["The Grace of Wild Things","Heather Fawcett","Student vote winner"],
+["The Guardian Test","Christina Soontornvat"],
+["It’s the End of the World and I’m in My Bathing Suit","Justin A. Reynolds"],
+["A Kind of Spark","Elle McNicoll"],
+["Light and Air","Mindy Nichols Wendell"],
+["The Lightning Thief","Rick Riordan"],
+["The Magic Misfits","Neil Patrick Harris"],
+["The Misadventures of the Family Fletcher","Dana Alison Levy"],
+["Murder at the Museum","Alasdair Beckett-King"],
+["Snow and Rose","Emily Winfield Martin"],
+["The Witch Boy","Lee Knox Ostertag","Formerly Molly Knox Ostertag"]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let order=B.map((_,i)=>i),stack=[...order],pos=0,dir='T',known=new Set();
+const card=$('card');
+function show(){
+  const left=stack.filter(i=>!known.has(i));
+  if(!left.length){$('stage').style.display='none';$('ctrls').style.display='none';$('done').style.display='block';$('count').textContent='';return}
+  $('stage').style.display='';$('ctrls').style.display='';$('done').style.display='none';
+  if(pos>=left.length)pos=0;
+  const [t,a,n]=B[left[pos]];
+  card.classList.remove('flip');
+  const q=dir==='T'?t:a,ans=dir==='T'?a:t;
+  setTimeout(()=>{$('ba').textContent=ans;$('bn').textContent=n||''},card.classList.contains('flip')?250:0);
+  $('fq').textContent=q;$('ba').textContent=ans;$('bn').textContent=n||'';
+  $('fl').textContent=dir==='T'?'Title':'Author';$('bl').textContent=dir==='T'?'Author':'Title';
+  card.querySelector('.front .note').textContent=dir==='T'?'Who wrote it?':'Which book?';
+  $('num').textContent=(pos+1)+' of '+left.length;
+  $('count').textContent='Got it: '+known.size+' · Still practicing: '+left.length;
+}
+function cur(){return stack.filter(i=>!known.has(i))[pos]}
+card.addEventListener('click',()=>card.classList.toggle('flip'));
+$('got').addEventListener('click',()=>{known.add(cur());show()});
+$('practice').addEventListener('click',()=>{pos++;show()});
+$('shuf').addEventListener('click',()=>{for(let i=stack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[stack[i],stack[j]]=[stack[j],stack[i]]}pos=0;show()});
+$('reset').addEventListener('click',()=>{known.clear();pos=0;show()});
+$('again').addEventListener('click',()=>{known.clear();pos=0;show()});
+function setDir(d){dir=d;$('mT').setAttribute('aria-pressed',d==='T');$('mA').setAttribute('aria-pressed',d==='A');show()}
+$('mT').addEventListener('click',()=>setDir('T'));
+$('mA').addEventListener('click',()=>setDir('A'));
+document.addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&e.target!==card)return;if(e.key==='ArrowRight'){pos++;show()}if(e.key==='ArrowLeft'){pos=Math.max(0,pos-1);show()}});
+$('list').innerHTML=B.map((b,i)=>`<tr><td>${i+1}</td><td><i>${esc(b[0])}</i></td><td>${esc(b[1])}${b[2]?`<br><span class="small">${esc(b[2])}</span>`:''}</td></tr>`).join('');
+let p='';
+for(let s=0;s<2;s++){p+='<div class="sheet">'+B.slice(s*8,s*8+8).map(b=>`<div class="pc"><small>OBOB 3–5 · Title</small><b><i>${esc(b[0])}</i></b></div>`).join('')+'</div>'}
+for(let s=0;s<2;s++){const g=B.slice(s*8,s*8+8);let h='';for(let r=0;r<4;r++){for(const c of [1,0]){const b=g[r*2+c];h+=`<div class="pc"><small>Author</small><b>${esc(b[1])}</b>${b[2]?`<span>${esc(b[2])}</span>`:''}</div>`}}p+='<div class="sheet">'+h+'</div>'}
+$('print').innerHTML=p;
+show();
+}
+</script>
+</body>
+</html>
